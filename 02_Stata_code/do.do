@@ -10,7 +10,7 @@ local datadir "data"
 
 
 
-use "`datadir'/data_1999_2024.dta", clear
+use "`datadir'/data.dta", clear
 
 
 /*
@@ -22,16 +22,7 @@ middle_aged_45_64	45–64
 older_adults_65_plus	65+
 */
 
-merge 1:1 State year using "`datadir'/age.dta"
 
-*merge 1:1 State year using "`datadir'/data_mortality_1999_2024.dta" 
-
-// Variable notes
-* X: stock            cumulative stock of firearm laws
-* Y: deaths_total    firearm deaths, total
-* C:
-
-sum stock stock_bg_checks stock_castle stock_ccw stock_child_access stock_college stock_dealer_lic stock_dv_removal stock_k12 stock_lost_stolen_rpt stock_min_age stock_open_carry stock_permit_purch stock_preemption stock_registration stock_safety_training stock_sales_restr stock_trafficking stock_untraceable stock_wait_period stock_hl_both stock_hl_handgun stock_hl_longgun stock_eff_permissive stock_eff_restrictive lndeaths_total lndeaths_male lndeaths_female ln_age_0_17 ln_age_18_24 ln_age_25_44 ln_age_45_64 ln_age_65_plus ln_race_white ln_race_black ln_race_aian ln_race_asian_pi ln_deaths_unintentional ln_deaths_suicide ln_deaths_homicide ln_deaths_undetermined ln_deaths_legal_intervention ln_deaths_terrorism poverty_rate unemp_rate pop_density pct_black lnincome
 
 * Independent variables: policy stock by legal subcategory (20) and firearm type
 /*
