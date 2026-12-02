@@ -2,7 +2,7 @@
 """
 Figure 3 | Combined panel: (a) forest plot of baseline coefficients and (b-n) observed versus counterfactual deaths.
 
-Input   : data/counterfactual_policy_effects_18outcomes.xlsx (exported by do.do)
+Input   : 01-data/counterfactual_policy_effects_18outcomes.xlsx (exported by do.do)
 Output  : figures/fig3_forest_counterfactual.tif
 Requirements: pandas, numpy, matplotlib, openpyxl, pillow
 """
@@ -23,7 +23,7 @@ plt.rcParams['font.family'] = 'Times New Roman'
 # ========== Load counterfactual data ==========
 from pathlib import Path
 BASE = Path(__file__).resolve().parent
-DATA_PATH = BASE.parent / "data" / "counterfactual_policy_effects_18outcomes.xlsx"
+DATA_PATH = BASE.parent / "01-data" / "counterfactual_policy_effects_18outcomes.xlsx"
 OUT_DIR = BASE.parent / "figures"
 OUT_DIR.mkdir(exist_ok=True)
 df = pd.read_excel(DATA_PATH, engine='openpyxl')

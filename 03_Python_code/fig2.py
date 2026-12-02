@@ -2,7 +2,7 @@
 """
 Figure 2 | National ridgeline plot of firearm deaths across 18 outcomes, 1999-2024.
 
-Input   : data/counterfactual_policy_effects_18outcomes.xlsx (exported by do.do; observed and counterfactual deaths)
+Input   : 01-data/counterfactual_policy_effects_18outcomes.xlsx (exported by do.do; observed and counterfactual deaths)
 Output  : figures/fig2_national_ridgeline.{png,pdf}
 Requirements: pandas, numpy, matplotlib, openpyxl
 """
@@ -22,7 +22,7 @@ plt.rcParams.update({
 # ==================== 1. Load and process data ====================
 from pathlib import Path
 BASE = Path(__file__).resolve().parent
-DATA_PATH = BASE.parent / "data" / "counterfactual_policy_effects_18outcomes.xlsx"
+DATA_PATH = BASE.parent / "01-data" / "counterfactual_policy_effects_18outcomes.xlsx"
 OUT_DIR = BASE.parent / "figures"
 OUT_DIR.mkdir(exist_ok=True)
 print("Loading data...")

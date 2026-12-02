@@ -275,6 +275,23 @@ DATA_EFF = {
 }
 
 
+# ==================== Prefer machine-readable coefficients ====================
+# export_coefficients.py reconstructs every coefficient above from data.dta
+# (two-way FE + HC1 vce, matching do.do's reghdfe).  If that CSV is present,
+# use it so the figure is fully recomputable; otherwise keep the embedded
+# values for backwards compatibility.
+try:
+    from coef_loader import load as _load_coefficients
+    _coefs = _load_coefficients()
+    if _coefs:
+        DATA_POL = _coefs["legal_subcat"]
+        DATA_GUN = _coefs["gun_type"]
+        DATA_EFF = _coefs["policy_attr"]
+        print("[coef] loaded from 01-data/figure_coefficients.csv")
+except Exception as _e:
+    print(f"[coef] using embedded coefficients ({_e})")
+
+
 # ==================== Plotting function ====================
 def plot_combined(outdir: Path):
     plt.rcParams.update({

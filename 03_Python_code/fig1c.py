@@ -2,7 +2,7 @@
 """
 Figure 1c | Time series of state-level firearm-policy stocks, 1999-2024 (8 panels, one row).
 
-Input   : data/policy_stock_annual.xlsx (state-year policy stocks; renamed from the Chinese-named source file)
+Input   : 01-data/policy_stock_annual.xlsx (state-year policy stocks; renamed from the Chinese-named source file)
 Output  : figures/fig1c_policy_stock_timeseries.{png,pdf}
 Requirements: pandas, numpy, matplotlib, openpyxl
 """
@@ -35,7 +35,7 @@ matplotlib.rcParams.update({
 
 # ==================== Paths ====================
 BASE = Path(__file__).resolve().parent
-DATA_PATH = BASE.parent / "data" / "policy_stock_annual.xlsx"
+DATA_PATH = BASE.parent / "01-data" / "policy_stock_annual.xlsx"
 OUT_DIR = BASE.parent / "figures"
 OUT_DIR.mkdir(exist_ok=True)
 

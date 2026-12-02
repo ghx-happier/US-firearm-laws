@@ -141,6 +141,23 @@ DATA = {
 }
 
 
+# ==================== Prefer machine-readable coefficients ====================
+# export_coefficients.py reconstructs every coefficient above from data.dta
+# (two-way FE + HC1 vce, matching do.do's reghdfe).  If that CSV is present,
+# use it so the figure is fully recomputable; otherwise keep the embedded
+# values for backwards compatibility.
+try:
+    from coef_loader import load as _load_coefficients
+    _coefs = _load_coefficients()
+    if _coefs:
+        DATA = {}
+        for _panel in ("policy_cat_inter", "gun_type_inter", "policy_eff_inter"):
+            DATA.update(_coefs[_panel])
+        print("[coef] loaded from 01-data/figure_coefficients.csv")
+except Exception as _e:
+    print(f"[coef] using embedded coefficients ({_e})")
+
+
 def build_matrices():
     coef = np.full((len(VARIABLES), len(COLUMNS)), np.nan)
     stars = np.zeros_like(coef, dtype=int)

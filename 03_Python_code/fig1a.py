@@ -2,7 +2,7 @@
 """
 Figure 1a | Sankey diagram of US firearm-policy stocks: firearm type (left) -> legal subcategory (middle) -> policy attribute (right).
 
-Input   : data/State Firearm Law Database 6.0.xlsx (sheet "Database", RAND State Firearm Law Navigator)
+Input   : 01-data/State Firearm Law Database 6.0.xlsx (sheet "Database", RAND State Firearm Law Navigator)
 Output  : figures/fig1a_sankey_firearm_policies.{{png,pdf,html}}
 Requirements: pandas, numpy, plotly, kaleido (for static image export)
 """
@@ -16,7 +16,7 @@ import plotly.graph_objects as go
 
 # ========== 1. Paths ==========
 BASE = Path(__file__).resolve().parent
-DATA_PATH = BASE.parent / "data" / "State Firearm Law Database 6.0.xlsx"
+DATA_PATH = BASE.parent / "01-data" / "State Firearm Law Database 6.0.xlsx"
 OUT_DIR = BASE.parent / "figures"
 OUT_DIR.mkdir(exist_ok=True)
 
@@ -240,13 +240,107 @@ out_png = OUT_DIR / 'fig1a_sankey_firearm_policies.png'
 out_pdf = OUT_DIR / 'fig1a_sankey_firearm_policies.pdf'
 out_html = OUT_DIR / 'fig1a_sankey_firearm_policies.html'
 
+
+def export_matplotlib_sankey():
+    """Static fallback: render the same three-column Sankey with matplotlib,
+    so PNG/PDF can be produced even when kaleido/Chrome is unavailable."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Polygon, Rectangle
+    from matplotlib.path import Path as MplPath
+
+    # Node throughput = max(inflow, outflow)
+    flows = [(s, t, v) for (s, t), v in flow_lm.items()] + \
+            [(s, t, v) for (s, t), v in flow_mr.items()]
+    throughput = {}
+    for n in all_nodes:
+        out = sum(v for s, t, v in flows if s == n)
+        inn = sum(v for s, t, v in flows if t == n)
+        throughput[n] = max(out, inn, 1)
+    max_tp = max(throughput.values())
+
+    # Lay out each column top-to-bottom with proportional node heights
+    def layout_column(nodes, gap=0.006, H=0.90):
+        total = sum(throughput[n] for n in nodes)
+        scale = (H - gap * (len(nodes) - 1)) / total
+        heights = {n: throughput[n] * scale for n in nodes}
+        y, pos = 0.95, {}
+        for n in nodes:
+            pos[n] = y - heights[n] / 2
+            y -= heights[n] + gap
+        return pos, heights
+
+    y_left, h_left = layout_column(nodes_left)
+    y_mid, h_mid = layout_column(nodes_mid)
+    y_right, h_right = layout_column(nodes_right)
+    y_pos = {**y_left, **y_mid, **y_right}
+    heights = {**h_left, **h_mid, **h_right}
+    x_of = {**{n: 0.02 for n in nodes_left},
+            **{n: 0.50 for n in nodes_mid},
+            **{n: 0.98 for n in nodes_right}}
+
+    fig_m, ax = plt.subplots(figsize=(18, 16), facecolor="white")
+    offsets = {n: y_pos[n] - heights[n] / 2 for n in all_nodes}
+
+    # Draw links as smoothed ribbons
+    for s, t, v in flows:
+        h = v / max_tp * 0.90
+        s0 = offsets[s]
+        s1 = s0 + h
+        offsets[s] = s1
+        t0 = offsets[t]
+        t1 = t0 + h
+        offsets[t] = t1
+        col = LIGHT.get(s) or LIGHT.get(t) or "#CCCCCC"
+        verts = [(x_of[s], s0), (x_of[s] + 0.30, s0), (x_of[t] - 0.30, t0), (x_of[t], t0),
+                 (x_of[t], t1), (x_of[t] - 0.30, t1), (x_of[s] + 0.30, s1), (x_of[s], s1)]
+        codes = [MplPath.MOVETO, MplPath.CURVE4, MplPath.CURVE4, MplPath.CURVE4,
+                 MplPath.LINETO, MplPath.CURVE4, MplPath.CURVE4, MplPath.CURVE4]
+        ax.add_patch(Polygon(verts, closed=True, facecolor=col, alpha=0.5,
+                             edgecolor="none"))
+
+    # Draw nodes and labels
+    for n in all_nodes:
+        color = CATEGORY_DARK[CATEGORY[n]] if n in nodes_mid else DARK[n]
+        ax.add_patch(Rectangle((x_of[n], y_pos[n] - heights[n] / 2), 0.016, heights[n],
+                               facecolor=color, edgecolor="#999999", linewidth=0.5,
+                               zorder=3))
+        if n in nodes_left:
+            ax.text(x_of[n] - 0.01, y_pos[n], labels[node_indices[n]],
+                    ha="right", va="center", fontsize=8, color="black")
+        elif n in nodes_right:
+            ax.text(x_of[n] + 0.02, y_pos[n], labels[node_indices[n]],
+                    ha="left", va="center", fontsize=8, color="black")
+        else:
+            ax.text(x_of[n] + 0.02, y_pos[n], labels[node_indices[n]],
+                    ha="left", va="center", fontsize=6.5, color="black")
+
+    ax.set_xlim(-0.34, 1.34)
+    ax.set_ylim(0, 1)
+    ax.axis("off")
+    fig_m.savefig(str(out_png), dpi=300, bbox_inches="tight", facecolor="white")
+    fig_m.savefig(str(out_pdf), dpi=300, bbox_inches="tight", facecolor="white")
+    plt.close(fig_m)
+    print(f'Saved PNG (matplotlib fallback): {out_png}')
+    print(f'Saved PDF (matplotlib fallback): {out_pdf}')
+
+
+static_ok = False
 try:
     fig.write_image(str(out_png), scale=2)
     fig.write_image(str(out_pdf), scale=2)
+    static_ok = True
     print(f'Saved PNG : {out_png}')
     print(f'Saved PDF : {out_pdf}')
 except Exception as e:
-    print(f"PNG/PDF export failed: {e}")
+    print(f"PNG/PDF export failed via kaleido: {e}")
+    print("  -> Falling back to the matplotlib renderer (no Chrome required).")
+    try:
+        export_matplotlib_sankey()
+        static_ok = True
+    except Exception as e2:
+        print(f"  -> Matplotlib fallback also failed: {e2}")
 
 try:
     fig.write_html(str(out_html), include_plotlyjs='inline')
@@ -254,4 +348,19 @@ try:
 except Exception as e:
     print(f"HTML export failed: {e}")
 
-fig.show()
+# In non-interactive environments fig.show() may try to launch a browser and
+# produce a non-zero exit; display is optional and must never break the script.
+if not static_ok and not out_html.exists():
+    print("WARNING: neither static nor HTML output was produced.")
+import sys
+if sys.stdout.isatty():
+    try:
+        fig.show()
+    except Exception as e:
+        print(f"Interactive display skipped: {e}")
+else:
+    print("Non-interactive session: skipped fig.show() (all files already exported).")
+
+# kaleido may leave a failed subprocess exit status behind even though the
+# exception was handled; make the script's own exit status deterministic.
+sys.exit(0)

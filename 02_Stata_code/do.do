@@ -3,10 +3,26 @@
 * Project: Firearm regulations and firearm mortality in the United States, 1999-2024
 * Data : US states, 1999-2024 (50 states + DC)
 * Requirements: reghdfe, estout (eststo / esttab)
-* Usage: place data_1999_2024.dta and age.dta in ./data/, or edit `datadir' below
+* Usage : run this do-file from the PROJECT ROOT (the folder containing 01-data/)
+*          or from the 02_Stata_code/ subfolder; the root is auto-detected below.
+* Input : 01-data/data.dta
+* Output: 01-data/counterfactual_policy_effects_18outcomes.xlsx and 01-data/*.rtf tables
 * ============================================================
 
-local datadir "data"
+* ---- Locate project root (folder containing 01-data/) ----
+local root "`c(pwd)'"
+capture confirm directory "`root'/01-data"
+if _rc {
+    capture confirm directory "`root'/../01-data"
+    if _rc {
+        di as error "ERROR: cannot find 01-data/. Run do.do from the project root or 02_Stata_code/."
+        exit 198
+    }
+    local root "`root'/.."
+}
+cd "`root'"
+local datadir "01-data"
+local outdir "01-data"
 
 
 
@@ -109,7 +125,7 @@ reghdfe lndeaths_total stock , absorb(state_code year) vce(r)
 eststo m1	
 reghdfe lndeaths_total stock poverty_rate unemp_rate pop_density pct_black lnincome, absorb(state_code year) vce(r)
 eststo m2	
-esttab m1 m2 using "1-baseline.rtf", replace b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)  title("Table1-baseline") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
+esttab m1 m2 using "`outdir\'/1-baseline.rtf", replace b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)  title("Table1-baseline") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
 
 *********************** 1.2 Heterogeneity by sex ***********************
 
@@ -118,7 +134,7 @@ eststo m1
 reghdfe lndeaths_female stock poverty_rate unemp_rate pop_density pct_black lnincome, absorb(state_code year)  vce(r)
 eststo m2	
 
-esttab m1 m2 using "2-sex.rtf", replace b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)  title("Table2-sex") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
+esttab m1 m2 using "`outdir\'/2-sex.rtf", replace b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)  title("Table2-sex") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
 
 
 
@@ -144,7 +160,7 @@ reghdfe ln_age_45_64 stock poverty_rate unemp_rate pop_density pct_black lnincom
 eststo m4	
 reghdfe ln_age_65_plus stock poverty_rate unemp_rate pop_density pct_black lnincome, absorb(state_code year)  vce(r)
 eststo m5	
-esttab  m1 m2 m3 m4 m5 using "3-age.rtf", replace  b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)     title("Table3-age") stats(N r2_a, labels("Observations" "Adj. R-squared")  fmt(0 3)) nogap
+esttab  m1 m2 m3 m4 m5 using "`outdir\'/3-age.rtf", replace  b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)     title("Table3-age") stats(N r2_a, labels("Observations" "Adj. R-squared")  fmt(0 3)) nogap
 
 
 *********************** 1.4 Heterogeneity by race ***********************
@@ -168,7 +184,7 @@ reghdfe ln_race_aian stock poverty_rate unemp_rate pop_density pct_black lnincom
 eststo m3	
 reghdfe ln_race_asian_pi stock poverty_rate unemp_rate pop_density pct_black lnincome, absorb(state_code year)  vce(r)
 eststo m4	
-esttab  m1 m2 m3 m4 using "4-race.rtf", replace  b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)     title("Table4-race") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
+esttab  m1 m2 m3 m4 using "`outdir\'/4-race.rtf", replace  b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)     title("Table4-race") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
 
 *********************** 1.5 Heterogeneity by cause of death ***********************
 /*
@@ -199,7 +215,7 @@ reghdfe ln_deaths_legal_intervention stock poverty_rate unemp_rate pop_density p
 eststo m5	
 reghdfe ln_deaths_terrorism stock poverty_rate unemp_rate pop_density pct_black lnincome, absorb(state_code year)  vce(r)
 eststo m6
-esttab  m1 m2 m3 m4 m5 m6 using "5-death.reason.rtf", replace  b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)     title("Table5-death.reason") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
+esttab  m1 m2 m3 m4 m5 m6 using "`outdir\'/5-death.reason.rtf", replace  b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)     title("Table5-death.reason") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
 
 *********************** Counterfactual analysis and policy effects ***********************
 
@@ -245,7 +261,7 @@ di "Total deaths - mean policy effect: " r(mean)
 di "Suicide - mean policy effect: " r(mean)
 preserve 
 keep state_code year stock deaths_total   deaths_male   deaths_female   age_0_17   age_18_24   age_25_44   age_45_64   age_65_plus   race_white   race_black   race_aian   race_asian_pi   deaths_unintentional   deaths_suicide   deaths_homicide   deaths_undetermined   deaths_legal_intervention   deaths_terrorism f_* eff_* 
-export excel using "counterfactual_policy_effects_18outcomes.xlsx", firstrow(variables) replace
+export excel using "`datadir'/counterfactual_policy_effects_18outcomes.xlsx", firstrow(variables) replace
 restore
 
 
@@ -284,7 +300,7 @@ reghdfe lndeaths_male stock_bg_checks stock_castle stock_ccw stock_child_access 
 eststo m2	
 reghdfe lndeaths_female stock_bg_checks stock_castle stock_ccw stock_child_access stock_college stock_dealer_lic stock_dv_removal stock_k12 stock_lost_stolen_rpt stock_min_age stock_open_carry stock_permit_purch stock_preemption stock_prohib_poss stock_registration stock_safety_training stock_sales_restr stock_trafficking stock_untraceable stock_wait_period poverty_rate unemp_rate pop_density pct_black lnincome, absorb(state_code year)  vce(r)
 eststo m3	
-esttab m1 m2 m3 using "2.2-total&sex.rtf", replace b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)  title("Table2.2-sex") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
+esttab m1 m2 m3 using "`outdir\'/2.2-total&sex.rtf", replace b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)  title("Table2.2-sex") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
 * Age
 *ln_age_0_17 ln_age_18_24 ln_age_25_44 ln_age_45_64 ln_age_65_plus
 reghdfe ln_age_0_17 stock_bg_checks stock_castle stock_ccw stock_child_access stock_college stock_dealer_lic stock_dv_removal stock_k12 stock_lost_stolen_rpt stock_min_age stock_open_carry stock_permit_purch stock_preemption stock_prohib_poss stock_registration stock_safety_training stock_sales_restr stock_trafficking stock_untraceable stock_wait_period poverty_rate unemp_rate pop_density pct_black lnincome, absorb(state_code year)  vce(r)
@@ -297,7 +313,7 @@ reghdfe ln_age_45_64 stock_bg_checks stock_castle stock_ccw stock_child_access s
 eststo m4	
 reghdfe ln_age_65_plus stock_bg_checks stock_castle stock_ccw stock_child_access stock_college stock_dealer_lic stock_dv_removal stock_k12 stock_lost_stolen_rpt stock_min_age stock_open_carry stock_permit_purch stock_preemption stock_prohib_poss stock_registration stock_safety_training stock_sales_restr stock_trafficking stock_untraceable stock_wait_period poverty_rate unemp_rate pop_density pct_black lnincome, absorb(state_code year)  vce(r)
 eststo m5	
-esttab  m1 m2 m3 m4 m5 using "2.3-age.rtf", replace  b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)     title("Table2.3-age") stats(N r2_a, labels("Observations" "Adj. R-squared")  fmt(0 3)) nogap
+esttab  m1 m2 m3 m4 m5 using "`outdir\'/2.3-age.rtf", replace  b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)     title("Table2.3-age") stats(N r2_a, labels("Observations" "Adj. R-squared")  fmt(0 3)) nogap
 
 * Race
 reghdfe ln_race_white stock_bg_checks stock_castle stock_ccw stock_child_access stock_college stock_dealer_lic stock_dv_removal stock_k12 stock_lost_stolen_rpt stock_min_age stock_open_carry stock_permit_purch stock_preemption stock_prohib_poss stock_registration stock_safety_training stock_sales_restr stock_trafficking stock_untraceable stock_wait_period poverty_rate unemp_rate pop_density pct_black lnincome, absorb(state_code year)  vce(r)
@@ -308,7 +324,7 @@ reghdfe ln_race_aian stock_bg_checks stock_castle stock_ccw stock_child_access s
 eststo m3	
 reghdfe ln_race_asian_pi stock_bg_checks stock_castle stock_ccw stock_child_access stock_college stock_dealer_lic stock_dv_removal stock_k12 stock_lost_stolen_rpt stock_min_age stock_open_carry stock_permit_purch stock_preemption stock_prohib_poss stock_registration stock_safety_training stock_sales_restr stock_trafficking stock_untraceable stock_wait_period poverty_rate unemp_rate pop_density pct_black lnincome, absorb(state_code year)  vce(r)
 eststo m4	
-esttab  m1 m2 m3 m4 using "2.4-race.rtf", replace  b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)     title("Table2.4-race") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
+esttab  m1 m2 m3 m4 using "`outdir\'/2.4-race.rtf", replace  b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)     title("Table2.4-race") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
 * Cause of death
 reghdfe ln_deaths_unintentional stock_bg_checks stock_castle stock_ccw stock_child_access stock_college stock_dealer_lic stock_dv_removal stock_k12 stock_lost_stolen_rpt stock_min_age stock_open_carry stock_permit_purch stock_preemption stock_prohib_poss stock_registration stock_safety_training stock_sales_restr stock_trafficking stock_untraceable stock_wait_period poverty_rate unemp_rate pop_density pct_black lnincome, absorb(state_code year)  vce(r)
 eststo m1	
@@ -322,7 +338,7 @@ reghdfe ln_deaths_legal_intervention stock_bg_checks stock_castle stock_ccw stoc
 eststo m5	
 reghdfe ln_deaths_terrorism stock_bg_checks stock_castle stock_ccw stock_child_access stock_college stock_dealer_lic stock_dv_removal stock_k12 stock_lost_stolen_rpt stock_min_age stock_open_carry stock_permit_purch stock_preemption stock_prohib_poss stock_registration stock_safety_training stock_sales_restr stock_trafficking stock_untraceable stock_wait_period poverty_rate unemp_rate pop_density pct_black lnincome, absorb(state_code year)  vce(r)
 eststo m6
-esttab  m1 m2 m3 m4 m5 m6 using "2.5-death.reason.rtf", replace  b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)     title("Table5-death.reason") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
+esttab  m1 m2 m3 m4 m5 m6 using "`outdir\'/2.5-death.reason.rtf", replace  b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)     title("Table5-death.reason") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
 
 *********************** 2.2 Firearm types ***********************
 /*
@@ -340,7 +356,7 @@ reghdfe lndeaths_male stock_hl_handgun stock_hl_both stock_hl_longgun poverty_ra
 eststo m2	
 reghdfe lndeaths_female stock_hl_handgun stock_hl_both stock_hl_longgun poverty_rate unemp_rate pop_density pct_black lnincome, absorb(state_code year)  vce(r)
 eststo m3	
-esttab m1 m2 m3 using "3.2-total&sex.rtf", replace b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)  title("Table3.2-sex") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
+esttab m1 m2 m3 using "`outdir\'/3.2-total&sex.rtf", replace b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)  title("Table3.2-sex") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
 * Age
 *ln_age_0_17 ln_age_18_24 ln_age_25_44 ln_age_45_64 ln_age_65_plus
 reghdfe ln_age_0_17  stock_hl_handgun stock_hl_both stock_hl_longgun poverty_rate unemp_rate pop_density pct_black lnincome, absorb(state_code year)  vce(r)
@@ -353,7 +369,7 @@ reghdfe ln_age_45_64  stock_hl_handgun stock_hl_both stock_hl_longgun poverty_ra
 eststo m4	
 reghdfe ln_age_65_plus  stock_hl_handgun stock_hl_both stock_hl_longgun poverty_rate unemp_rate pop_density pct_black lnincome, absorb(state_code year)  vce(r)
 eststo m5	
-esttab  m1 m2 m3 m4 m5 using "3.3-age.rtf", replace  b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)     title("Table3.3-age") stats(N r2_a, labels("Observations" "Adj. R-squared")  fmt(0 3)) nogap
+esttab  m1 m2 m3 m4 m5 using "`outdir\'/3.3-age.rtf", replace  b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)     title("Table3.3-age") stats(N r2_a, labels("Observations" "Adj. R-squared")  fmt(0 3)) nogap
 
 * Race
 reghdfe ln_race_white  stock_hl_handgun stock_hl_both stock_hl_longgun poverty_rate unemp_rate pop_density pct_black lnincome, absorb(state_code year)  vce(r)
@@ -364,7 +380,7 @@ reghdfe ln_race_aian  stock_hl_handgun stock_hl_both stock_hl_longgun poverty_ra
 eststo m3	
 reghdfe ln_race_asian_pi  stock_hl_handgun stock_hl_both stock_hl_longgun poverty_rate unemp_rate pop_density pct_black lnincome, absorb(state_code year)  vce(r)
 eststo m4	
-esttab  m1 m2 m3 m4 using "3.4-race.rtf", replace  b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)     title("Table2.4-race") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
+esttab  m1 m2 m3 m4 using "`outdir\'/3.4-race.rtf", replace  b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)     title("Table2.4-race") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
 * Cause of death
 reghdfe ln_deaths_unintentional  stock_hl_handgun stock_hl_both stock_hl_longgun poverty_rate unemp_rate pop_density pct_black lnincome, absorb(state_code year)  vce(r)
 eststo m1	
@@ -378,7 +394,7 @@ reghdfe ln_deaths_legal_intervention stock_hl_handgun stock_hl_both stock_hl_lon
 eststo m5	
 reghdfe ln_deaths_terrorism stock_hl_handgun stock_hl_both stock_hl_longgun poverty_rate unemp_rate pop_density pct_black lnincome, absorb(state_code year)  vce(r)
 eststo m6
-esttab  m1 m2 m3 m4 m5 m6 using "3.5-death.reason.rtf", replace  b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)     title("Table5-death.reason") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
+esttab  m1 m2 m3 m4 m5 m6 using "`outdir\'/3.5-death.reason.rtf", replace  b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)     title("Table5-death.reason") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
 
 
 
@@ -397,7 +413,7 @@ reghdfe lndeaths_male stock_eff_permissive stock_eff_restrictive poverty_rate un
 eststo m2	
 reghdfe lndeaths_female stock_eff_permissive stock_eff_restrictive poverty_rate unemp_rate pop_density pct_black lnincome, absorb(state_code year)  vce(r)
 eststo m3	
-esttab m1 m2 m3 using "3.2-total&sex.rtf", replace b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)  title("Table3.2-sex") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
+esttab m1 m2 m3 using "`outdir\'/3.2-total&sex.rtf", replace b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)  title("Table3.2-sex") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
 * Age
 *ln_age_0_17 ln_age_18_24 ln_age_25_44 ln_age_45_64 ln_age_65_plus
 reghdfe ln_age_0_17  stock_eff_permissive stock_eff_restrictive poverty_rate unemp_rate pop_density pct_black lnincome, absorb(state_code year)  vce(r)
@@ -410,7 +426,7 @@ reghdfe ln_age_45_64  stock_eff_permissive stock_eff_restrictive poverty_rate un
 eststo m4	
 reghdfe ln_age_65_plus  stock_eff_permissive stock_eff_restrictive poverty_rate unemp_rate pop_density pct_black lnincome, absorb(state_code year)  vce(r)
 eststo m5	
-esttab  m1 m2 m3 m4 m5 using "3.3-age.rtf", replace  b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)     title("Table3.3-age") stats(N r2_a, labels("Observations" "Adj. R-squared")  fmt(0 3)) nogap
+esttab  m1 m2 m3 m4 m5 using "`outdir\'/3.3-age.rtf", replace  b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)     title("Table3.3-age") stats(N r2_a, labels("Observations" "Adj. R-squared")  fmt(0 3)) nogap
 
 * Race
 reghdfe ln_race_white  stock_eff_permissive stock_eff_restrictive poverty_rate unemp_rate pop_density pct_black lnincome, absorb(state_code year)  vce(r)
@@ -421,7 +437,7 @@ reghdfe ln_race_aian  stock_eff_permissive stock_eff_restrictive poverty_rate un
 eststo m3	
 reghdfe ln_race_asian_pi  stock_eff_permissive stock_eff_restrictive poverty_rate unemp_rate pop_density pct_black lnincome, absorb(state_code year)  vce(r)
 eststo m4	
-esttab  m1 m2 m3 m4 using "3.4-race.rtf", replace  b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)     title("Table2.4-race") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
+esttab  m1 m2 m3 m4 using "`outdir\'/3.4-race.rtf", replace  b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)     title("Table2.4-race") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
 * Cause of death
 reghdfe ln_deaths_unintentional  stock_eff_permissive stock_eff_restrictive poverty_rate unemp_rate pop_density pct_black lnincome, absorb(state_code year)  vce(r)
 eststo m1	
@@ -435,7 +451,7 @@ reghdfe ln_deaths_legal_intervention stock_eff_permissive stock_eff_restrictive 
 eststo m5	
 reghdfe ln_deaths_terrorism stock_eff_permissive stock_eff_restrictive poverty_rate unemp_rate pop_density pct_black lnincome, absorb(state_code year)  vce(r)
 eststo m6
-esttab  m1 m2 m3 m4 m5 m6 using "3.5-death.reason.rtf", replace  b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)     title("Table5-death.reason") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
+esttab  m1 m2 m3 m4 m5 m6 using "`outdir\'/3.5-death.reason.rtf", replace  b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)     title("Table5-death.reason") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
 
 
 
@@ -495,7 +511,7 @@ reghdfe lndeaths_male `policy_vars' `controls', absorb(state_code year) vce(r)
 eststo m2	
 reghdfe lndeaths_female `policy_vars' `controls', absorb(state_code year) vce(r)
 eststo m3	
-esttab m1 m2 m3 using "3.2-total&sex.rtf", replace b(3) se(3) star(* 0.1 ** 0.05 *** 0.01) title("Table2.2-sex") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
+esttab m1 m2 m3 using "`outdir\'/3.2-total&sex.rtf", replace b(3) se(3) star(* 0.1 ** 0.05 *** 0.01) title("Table2.2-sex") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
 
 
 * 2. Age
@@ -512,7 +528,7 @@ reghdfe ln_age_45_64 `policy_vars' `controls', absorb(state_code year) vce(r)
 eststo m4	
 reghdfe ln_age_65_plus `policy_vars' `controls', absorb(state_code year) vce(r)
 eststo m5	
-esttab m1 m2 m3 m4 m5 using "3.3-age.rtf", replace b(3) se(3) star(* 0.1 ** 0.05 *** 0.01) title("Table3.3-age") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
+esttab m1 m2 m3 m4 m5 using "`outdir\'/3.3-age.rtf", replace b(3) se(3) star(* 0.1 ** 0.05 *** 0.01) title("Table3.3-age") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
 
 
 * 3. Race
@@ -527,7 +543,7 @@ reghdfe ln_race_aian `policy_vars' `controls', absorb(state_code year) vce(r)
 eststo m3	
 reghdfe ln_race_asian_pi `policy_vars' `controls', absorb(state_code year) vce(r)
 eststo m4	
-esttab m1 m2 m3 m4 using "3.4-race.rtf", replace b(3) se(3) star(* 0.1 ** 0.05 *** 0.01) title("Table3.4-race") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
+esttab m1 m2 m3 m4 using "`outdir\'/3.4-race.rtf", replace b(3) se(3) star(* 0.1 ** 0.05 *** 0.01) title("Table3.4-race") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
 
 * 4. Cause of death
 eststo clear
@@ -545,7 +561,7 @@ reghdfe ln_deaths_legal_intervention `policy_vars' `controls', absorb(state_code
 eststo m5	
 reghdfe ln_deaths_terrorism `policy_vars' `controls', absorb(state_code year) vce(r)
 eststo m6
-esttab m1 m2 m3 m4 m5 m6 using "3.5-death.reason.rtf", replace b(3) se(3) star(* 0.1 ** 0.05 *** 0.01) title("Table3.5-death.reason") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
+esttab m1 m2 m3 m4 m5 m6 using "`outdir\'/3.5-death.reason.rtf", replace b(3) se(3) star(* 0.1 ** 0.05 *** 0.01) title("Table3.5-death.reason") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
 
 
 
@@ -584,7 +600,7 @@ reghdfe lndeaths_male stock_hl_handgun_c stock_hl_both_c stock_hl_longgun_c hg_b
 eststo m2	
 reghdfe lndeaths_female stock_hl_handgun_c stock_hl_both_c stock_hl_longgun_c hg_both_c hg_long_c both_long_c poverty_rate unemp_rate pop_density pct_black lnincome, absorb(state_code year)  vce(r)
 eststo m3	
-esttab m1 m2 m3 using "4.2-total&sex.rtf", replace b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)  title("Table4.2-sex") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
+esttab m1 m2 m3 using "`outdir\'/4.2-total&sex.rtf", replace b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)  title("Table4.2-sex") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
 * Age
 reghdfe ln_age_0_17  stock_hl_handgun_c stock_hl_both_c stock_hl_longgun_c hg_both_c hg_long_c both_long_c poverty_rate unemp_rate pop_density pct_black lnincome, absorb(state_code year)  vce(r)
 eststo m1
@@ -596,7 +612,7 @@ reghdfe ln_age_45_64  stock_hl_handgun_c stock_hl_both_c stock_hl_longgun_c hg_b
 eststo m4	
 reghdfe ln_age_65_plus  stock_hl_handgun_c stock_hl_both_c stock_hl_longgun_c hg_both_c hg_long_c both_long_c poverty_rate unemp_rate pop_density pct_black lnincome, absorb(state_code year)  vce(r)
 eststo m5	
-esttab  m1 m2 m3 m4 m5 using "4.3-age.rtf", replace  b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)     title("Table4.3-age") stats(N r2_a, labels("Observations" "Adj. R-squared")  fmt(0 3)) nogap
+esttab  m1 m2 m3 m4 m5 using "`outdir\'/4.3-age.rtf", replace  b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)     title("Table4.3-age") stats(N r2_a, labels("Observations" "Adj. R-squared")  fmt(0 3)) nogap
 
 * Race
 reghdfe ln_race_white  stock_hl_handgun_c stock_hl_both_c stock_hl_longgun_c hg_both_c hg_long_c both_long_c poverty_rate unemp_rate pop_density pct_black lnincome, absorb(state_code year)  vce(r)
@@ -607,7 +623,7 @@ reghdfe ln_race_aian  stock_hl_handgun_c stock_hl_both_c stock_hl_longgun_c hg_b
 eststo m3	
 reghdfe ln_race_asian_pi  stock_hl_handgun_c stock_hl_both_c stock_hl_longgun_c hg_both_c hg_long_c both_long_c poverty_rate unemp_rate pop_density pct_black lnincome, absorb(state_code year)  vce(r)
 eststo m4	
-esttab  m1 m2 m3 m4 using "4.4-race.rtf", replace  b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)     title("Table4.4-race") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
+esttab  m1 m2 m3 m4 using "`outdir\'/4.4-race.rtf", replace  b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)     title("Table4.4-race") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
 * Cause of death
 reghdfe ln_deaths_unintentional stock_hl_handgun_c stock_hl_both_c stock_hl_longgun_c hg_both_c hg_long_c both_long_c poverty_rate unemp_rate pop_density pct_black lnincome, absorb(state_code year)  vce(r)
 eststo m1	
@@ -621,7 +637,7 @@ reghdfe ln_deaths_legal_intervention stock_hl_handgun_c stock_hl_both_c stock_hl
 eststo m5	
 reghdfe ln_deaths_terrorism stock_hl_handgun_c stock_hl_both_c stock_hl_longgun_c hg_both_c hg_long_c both_long_c poverty_rate unemp_rate pop_density pct_black lnincome, absorb(state_code year)  vce(r)
 eststo m6
-esttab  m1 m2 m3 m4 m5 m6 using "4.5-death.reason.rtf", replace  b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)     title("Table4.5-death.reason") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
+esttab  m1 m2 m3 m4 m5 m6 using "`outdir\'/4.5-death.reason.rtf", replace  b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)     title("Table4.5-death.reason") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
 
 
 
@@ -653,7 +669,7 @@ reghdfe lndeaths_male `policy_vars' `controls', absorb(state_code year) vce(r)
 eststo m2	
 reghdfe lndeaths_female `policy_vars' `controls', absorb(state_code year) vce(r)
 eststo m3	
-esttab m1 m2 m3 using "4.2-total&sex.rtf", replace b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)  title("Table4.2-sex") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
+esttab m1 m2 m3 using "`outdir\'/4.2-total&sex.rtf", replace b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)  title("Table4.2-sex") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
 
 * Age
 eststo clear
@@ -669,7 +685,7 @@ reghdfe ln_age_45_64 `policy_vars' `controls', absorb(state_code year) vce(r)
 eststo m4	
 reghdfe ln_age_65_plus `policy_vars' `controls', absorb(state_code year) vce(r)
 eststo m5	
-esttab m1 m2 m3 m4 m5 using "4.3-age.rtf", replace  b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)     title("Table4.3-age") stats(N r2_a, labels("Observations" "Adj. R-squared")  fmt(0 3)) nogap
+esttab m1 m2 m3 m4 m5 using "`outdir\'/4.3-age.rtf", replace  b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)     title("Table4.3-age") stats(N r2_a, labels("Observations" "Adj. R-squared")  fmt(0 3)) nogap
 
 
 * Race
@@ -684,7 +700,7 @@ reghdfe ln_race_aian `policy_vars' `controls', absorb(state_code year) vce(r)
 eststo m3	
 reghdfe ln_race_asian_pi `policy_vars' `controls', absorb(state_code year) vce(r)
 eststo m4	
-esttab m1 m2 m3 m4 using "4.4-race.rtf", replace  b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)     title("Table4.4-race") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
+esttab m1 m2 m3 m4 using "`outdir\'/4.4-race.rtf", replace  b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)     title("Table4.4-race") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
 
 
 * Cause of death
@@ -703,7 +719,7 @@ reghdfe ln_deaths_legal_intervention `policy_vars' `controls', absorb(state_code
 eststo m5	
 reghdfe ln_deaths_terrorism `policy_vars' `controls', absorb(state_code year) vce(r)
 eststo m6
-esttab m1 m2 m3 m4 m5 m6 using "4.5-death.reason.rtf", replace  b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)     title("Table4.5-death.reason") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
+esttab m1 m2 m3 m4 m5 m6 using "`outdir\'/4.5-death.reason.rtf", replace  b(3) se(3) star(* 0.1 ** 0.05 *** 0.01)     title("Table4.5-death.reason") stats(N r2_a, labels("Observations" "Adj. R-squared") fmt(0 3)) nogap
 
 
 
