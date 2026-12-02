@@ -33,7 +33,3 @@ Data and code for paper: Differential effectiveness of multiple types of firearm
 - `pip install -r requirements.txt`
 
 
-
-
-
-
